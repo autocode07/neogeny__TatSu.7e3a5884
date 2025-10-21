@@ -52,17 +52,6 @@ def pythonize_name(name):
 
 
 class EBNFBuffer(EBNFBootstrapBuffer):
-    def __init__(
-            self, text, filename=None, comments_re=None, eol_comments_re=None, **kwargs):
-        super().__init__(
-            text,
-            filename=filename,
-            memoize_lookaheads=False,
-            comment_recovery=True,
-            comments_re=comments_re or COMMENTS_RE,
-            eol_comments_re=eol_comments_re or EOL_COMMENTS_RE,
-            **kwargs
-        )
 
     def process_block(self, name, lines, index, **kwargs):
         i = 0
@@ -84,7 +73,7 @@ class EBNFBuffer(EBNFBootstrapBuffer):
             filename = arg.strip('\'"')
             return self.include_file(source, filename, lines, index, i, i + 1)
         else:
-            return i + 1  # will be treated as a directive by the parser
+            return i + 1
 
 
 class ModelContext(ParseContext):
