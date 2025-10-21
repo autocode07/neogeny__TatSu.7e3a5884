@@ -415,43 +415,9 @@ class SkipTo(Decorator):
 
 
 class Sequence(Model):
-    def __init__(self, ast, **kwargs):
-        assert ast.sequence
-        self.sequence = ()
-        super().__init__(ast=ast)
-
-    def parse(self, ctx):
-        ctx.last_node = [s.parse(ctx) for s in self.sequence]
-        return ctx.last_node
-
-    def defines(self):
-        return [d for s in self.sequence for d in s.defines()]
-
-    def missing_rules(self, rules):
-        return set().union(*[s.missing_rules(rules) for s in self.sequence])
 
     def _used_rule_names(self):
         return set().union(*[s._used_rule_names() for s in self.sequence])
-
-    def _first(self, k, f):
-        result = {()}
-        for s in self.sequence:
-            x = s._first(k, f)
-            # FIXME:
-            # if isinstance(x, RuleRef):
-            #     x |= f[x.name]
-            result = kdot(result, x, k)
-        self._firstset = result
-        return result
-
-    def _follow(self, k, fl, a):
-        fs = a
-        for x in reversed(self.sequence):
-            if isinstance(x, RuleRef):
-                fl[x.name] |= fs
-            x._follow(k, fl, fs)
-            fs = kdot(x.firstset(k=k), fs, k)
-        return a
 
     def nodecount(self):
         return 1 + sum(s.nodecount() for s in self.sequence)
@@ -464,15 +430,49 @@ class Sequence(Model):
             return comments + single
         else:
             return comments + '\n'.join(seq)
+    def __init__(self, ast, **kwargs):
+        assert ast.sequence
+        self.sequence = ()
+        super().__init__(ast=ast)
 
-    def _nullable(self):
-        return Nullable.all(self.sequence)
+    def _first(self, k, f):
+        result = {()}
+        for s in self.sequence:
+            x = s._first(k, f)
+            # FIXME:
+            # if isinstance(x, RuleRef):
+            #     x |= f[x.name]
+            result = kdot(result, x, k)
+        self._firstset = result
+        return result
 
     def at_same_pos(self, ctx):
         head = list(takewhile(lambda c: c.is_nullable(ctx), self.sequence))
         if len(head) < len(self.sequence):
             head.append(self.sequence[len(head)])
         return head
+
+    def parse(self, ctx):
+        ctx.last_node = [s.parse(ctx) for s in self.sequence]
+        return ctx.last_node
+
+    def missing_rules(self, rules):
+        return set().union(*[s.missing_rules(rules) for s in self.sequence])
+
+    def defines(self):
+        return [d for s in self.sequence for d in s.defines()]
+
+    def _nullable(self):
+        return Nullable.all(self.sequence)
+
+    def _follow(self, k, fl, a):
+        fs = a
+        for x in reversed(self.sequence):
+            if isinstance(x, RuleRef):
+                fl[x.name] |= fs
+            x._follow(k, fl, fs)
+            fs = kdot(x.firstset(k=k), fs, k)
+        return a
 
 
 class Choice(Model):
