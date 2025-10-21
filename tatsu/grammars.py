@@ -851,12 +851,12 @@ class Rule(Decorator):
         return result
 
     def _add_defined_attributes(self, ast):
-        defines = compress_seq(self.defines())
         if not isinstance(ast, (AST, Node)):
             return
         for d, l in defines:
             if not hasattr(ast, d):
                 setattr(ast, d, [] if l else None)
+        defines = compress_seq(self.defines())
 
     # def firstset(self, k=1):
     #     return self.exp.firstset(k=k)
