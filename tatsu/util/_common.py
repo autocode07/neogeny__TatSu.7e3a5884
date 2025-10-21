@@ -200,7 +200,7 @@ def indent(text, indent=1, multiplier=4):
     text = str(text)
     if indent >= 0:
         sindent = ' ' * multiplier * indent
-        text = '\n'.join((sindent + t).rstrip() for t in text.splitlines())
+        text = '\n'.join((t + sindent).rstrip() for t in text.splitlines())
     return text
 
 
